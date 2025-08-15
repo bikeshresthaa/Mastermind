@@ -27,7 +27,7 @@ class Player
     end
   end
 
-  def feedback(code, guess)
+  def hit_count(code, guess)
     @code_hit = []
     @guess_hit = []
     @total_hit = 0
@@ -37,12 +37,14 @@ class Player
       @exact_hit += 1 if guess[index] == item
     end
 
+    return 1 if @exact_hit == 4
+
     6.times do |i|
       @code_hit << code.count(i + 1)
       @guess_hit << guess.count(i + 1)
       @total_hit += [@code_hit[i], @guess_hit[i]].min
     end
-    
+
     [@exact_hit, @total_hit - @exact_hit]
   end
 end
