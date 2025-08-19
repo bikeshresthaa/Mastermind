@@ -1,42 +1,51 @@
 require_relative 'player'
 
 class ComputerPlayer < Player
-  attr_reader :possible_set, :possible_guess
+  attr_reader :possible_set, :attempt
 
   def initialize(type, role)
     super(type, role)
     @possible_set = [1, 2, 3, 4, 5, 6].repeated_permutation(4).to_a
+    @guess = [1, 1, 2, 2]  # Knuth’s suggested first guess
+    @attempt = 0
   end
 
-  def prune_set(last_guess, feedback)
-    @possible_set.each do |item|
-      if feedback != hit_count(last_guess, item)
-        @possible_set.delete(item)
-      end
-    end
+  def prune_set(feedback)
+    @possible_set.select! { |code| hit_count(code, @guess) == feedback }
   end
 
   def next_guess
-    @possible_guess = [1, 2, 3, 4, 5, 6].repeated_permutation(4).to_a
-    @partitions = {}
-    
-    @possible_guess.each do |guess|
-      @partition = Hash.new { |h, k| h[k] = [] }
+    best_score = Float::INFINITY
+    best_guess = nil
+    all_codes = [1, 2, 3, 4, 5, 6].repeated_permutation(4).to_a
+
+    all_codes.each do |g|
+      partitions = Hash.new { |h, k| h[k] = [] }
+
       @possible_set.each do |secret|
-        @feedback = self.hit_count(secret, guess)
-        
-        @partition[@feedback] << secret
+        fb = hit_count(secret, g)
+        partitions[fb] << secret
       end
-      @partitions[guess] = @partition.values.map(&:size).max
-      
+
+      worst_case = partitions.values.map(&:size).max
+
+      # minimax + tie-breaker: prefer guesses in possible_set
+      if worst_case < best_score || (worst_case == best_score && @possible_set.include?(g))
+        best_score = worst_case
+        best_guess = g
+      end
     end
-    @partitions.group_by(&:last).min_by(&:first).last.shift.shift
+
+    @guess = best_guess
+  end
+
+  def make_guess
+    @attempt += 1
+    return @guess if @attempt == 1
+
+    next_guess
+    @guess
   end
 end
 
-comp = ComputerPlayer.new("computer", "guesser")
-puts comp.possible_set.count
-comp.prune_set([1, 1, 2, 2], [1, 0])
-puts comp.possible_set.count
 
-print comp.next_guess

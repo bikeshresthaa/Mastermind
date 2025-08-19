@@ -1,30 +1,30 @@
 class Player
-  attr_accessor :type, :guess, :role, :secret_code
+  attr_accessor :type, :role, :guess, :secret_code
 
   def initialize(type, role)
     @type = type
     @role = role
     @guess = []
+    @secret_code = []
   end
 
   def set_guess(array)
-    @guess << array
+    @guess = array
   end
+
 
   def get_guess
-    @guess.last
+    @guess
   end
 
+ 
   def set_secret_code(code)
     @secret_code = code
   end
 
+  
   def generate_code
-    @secret_code = []
-    @valid_codes = [1, 2, 3, 4, 5, 6]
-    4.times do |i|
-      @secret_code[i] = @valid_codes[rand(6)]
-    end
+    @secret_code = Array.new(4) { rand(1..6) }
   end
 
   def hit_count(code, guess)
@@ -36,8 +36,6 @@ class Player
     code.each_with_index do |item, index|
       @exact_hit += 1 if guess[index] == item
     end
-
-    return 1 if @exact_hit == 4
 
     6.times do |i|
       @code_hit << code.count(i + 1)
